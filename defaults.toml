@@ -1,0 +1,91 @@
+# defaults.toml — configuration for the meditation-loop pipeline.
+#
+# Every value here is a default that CLI flags can override. Edit this file
+# to match your setup (your reference track, your preferred loop length, etc).
+# Anything you don't want to set explicitly: just delete or comment out — the
+# scripts treat unset values as "use sensible default / probe the reference".
+#
+# This file is read by both scripts/scan.py and scripts/cut.py. They look for
+# it next to themselves (../defaults.toml from the scripts/ directory). Use
+# `--config /some/other.toml` on either script to point at a different file.
+
+
+[reference]
+# Path to an audio file whose integrated loudness AND codec settings (sample
+# rate, channels, bit rate) the output should match. Required by cut.py
+# unless you pass --reference on the command line.
+#
+# Set this to a real path on YOUR machine. The default below is the author's
+# breathe-app library reference; it almost certainly does not exist for you.
+path = "/Volumes/ForeverJung/max/products/breathe/breathe-app/assets/sounds/music_1.m4a"
+
+
+[scan]
+# Target window length in minutes. The scan looks for the calmest contiguous
+# stretch this long; the cut uses it as the approximate duration before
+# refining the loop end by cross-correlation. 15 is a sweet spot for
+# meditation/breathwork tracks — long enough that loop joints are infrequent,
+# short enough that the audio file stays small.
+window_min = 15.0
+
+# How many of the calmest non-overlapping windows to print. 5 gives you
+# variety without flooding the terminal.
+top_n = 5
+
+# Candidate start interval in seconds. Smaller = finer search grid, slower
+# scan, and more very-similar candidates clustered together. Larger = faster,
+# more spread out. 5 is fine for sources of 30 minutes or more.
+step_sec = 5.0
+
+# Analysis sample rate (Hz). The scan downsamples to this rate purely for
+# speed; the final cut uses the source's full sample rate. 22050 is plenty
+# for RMS / onset envelopes on ambient material — there's no high-frequency
+# detail the calmness scorer would benefit from.
+analysis_sr = 22050
+
+# RMS / onset envelope hop length in seconds. 1.0 means one feature value
+# per second of audio. Smaller = more precise (and slower); larger = more
+# coarse. Don't go below 0.1.
+frame_hop_sec = 1.0
+
+# Sub-window length in seconds used to detect sudden level changes inside a
+# candidate window. The candidate is split into chunks this long; their RMS
+# values are diffed, and the maximum absolute delta becomes the maxJump(dB)
+# metric. 5 ≈ the duration humans naturally perceive as "one moment", which
+# matches what you'd hear as a "sudden volume change".
+subwin_sec = 5.0
+
+
+[cut]
+# Cross-correlation search radius in seconds around start+duration. This is
+# the wiggle room the cut script has to find a sample-accurate loop seam.
+# Your actual output duration may therefore differ from window_min by up to
+# this many seconds in either direction. 10 is usually enough.
+search_sec = 10.0
+
+# Length in seconds of the fingerprint taken from the start of the cut. The
+# script searches for this audio pattern around the target end and locks the
+# loop boundary to the best match. 5 seconds gives a stable correlation peak
+# for ambient material. Shorter is noisier; longer is slower with no real
+# accuracy gain.
+fingerprint_sec = 5.0
+
+
+[encode]
+# Audio codec for the output. Currently only "aac" (in an MP4/m4a container)
+# is supported. m4a is preferred over mp3 because its edit-list gapless
+# metadata is honored by AVFoundation and most modern players, sidestepping
+# mp3's priming-sample looping gap.
+codec = "aac"
+
+# Output bitrate override (e.g. "192k", "256k"). When unset/empty, the cut
+# script probes the reference and matches its bitrate. Set this only if you
+# need a specific size/quality tradeoff that differs from the reference.
+# bitrate = "192k"
+
+# Output sample rate (Hz) override. When unset, probed from the reference.
+# sample_rate = 44100
+
+# Output channel count override. When unset, probed from the reference.
+# Use 1 for mono, 2 for stereo.
+# channels = 2
